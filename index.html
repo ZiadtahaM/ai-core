@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ai-core</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:48px 24px}
+h1{font-size:2rem;margin:0 0 8px}
+.desc{color:#9da7b3;font-size:1.1rem;margin:0 0 8px}
+.forknote{background:#1c2129;border:1px solid #30363d;border-radius:8px;padding:10px 14px;color:#9da7b3;font-size:.9rem;margin:16px 0}
+.forknote a{color:#6ea8fe}
+article{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:24px 28px;margin-top:20px}
+article h1,article h2,article h3{margin-top:1.2em}
+article a{color:#6ea8fe}
+article img{max-width:100%}
+article pre{background:#0d1117;padding:12px;border-radius:8px;overflow-x:auto}
+article code{background:#1c2129;padding:2px 6px;border-radius:4px;font-size:.9em}
+article pre code{background:none;padding:0}
+footer{margin-top:28px;font-size:.95rem}
+footer a{color:#6ea8fe;text-decoration:none;border:1px solid #30363d;border-radius:8px;padding:10px 16px;display:inline-block}
+</style></head><body><main>
+<h1>ai-core</h1>
+<p class="desc">TypeScript runtime library for AI agent execution loops, evaluation and scoring </p>
+
+<article><h1>AI Core: Autonomous Agent Runtime &amp; Execution Loops</h1>
+<p>Modular TypeScript runtime library providing standardized abstraction layers, evaluation heuristics, scoring pipelines, and execution loops for autonomous AI agents.</p>
+<div class="highlight highlight-source-mermaid"><pre class="notranslate"><span class="pl-k">graph</span> <span class="pl-c1">TD</span>
+    <span class="pl-ent">Trigger</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Agent Ingestion Event<span class="pl-pds"><span class="pl-sg">]</span></span></span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Runtime</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Agent Runtime Loop<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">Runtime</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Workflow</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Workflow Step Orchestrator<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">Workflow</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">ToolExec</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Tool Invocation Engine<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">ToolExec</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Scoring</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Result Scoring &amp; Heuristic Verification<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">Scoring</span> <span class="pl-k">--&gt;</span><span class="pl-k">|</span><span class="pl-s">Score &gt;= Threshold</span><span class="pl-k">|</span> <span class="pl-ent">Output</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Verified Agent Result<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">Scoring</span> <span class="pl-k">--&gt;</span><span class="pl-k">|</span><span class="pl-s">Score &lt; Threshold</span><span class="pl-k">|</span> <span class="pl-ent">Retry</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Refinement &amp; Self-Correction<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">Retry</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Runtime</span></pre></div>
+<h2>Architecture &amp; Module Organization</h2>
+<p>AI Core acts as the centralized engine behind agentic workflows, enforcing strict data boundaries, monotonic execution tracking, and mistake-proofing contracts across microservices.</p>
+<h3>Core Modules</h3>
+<ul>
+<li><strong>Agent Definition (<code class="notranslate">src/agent/</code>)</strong>: Strongly-typed agent state contracts, context memory stores, and instruction boundary schemas.</li>
+<li><strong>Execution Loops (<code class="notranslate">src/loops/</code>)</strong>: Deterministic step evaluation loops implementing bounded iteration limits, timeout ceilings, and circuit breakers.</li>
+<li><strong>Scoring Engine (<code class="notranslate">src/scoring/</code>)</strong>: Multi-dimensional output evaluation assessing syntactic validity, semantic relevance, and confidence metrics.</li>
+<li><strong>Workflows (<code class="notranslate">src/workflows/</code>)</strong>: Composable directed acyclic graph (DAG) pipelines orchestrating multi-step task execution.</li>
+</ul>
+<h2>Technology Stack</h2>
+<ul>
+<li><strong>Language</strong>: TypeScript 5.2+ (Strict Mode)</li>
+<li><strong>Runtime</strong>: Node.js 20+ / Bun</li>
+<li><strong>Packaging</strong>: Standard ESModule / CommonJS dual builds</li>
+</ul>
+<h2>Getting Started</h2>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#</span> Install dependencies</span>
+npm install
+
+<span class="pl-c"><span class="pl-c">#</span> Build TypeScript sources</span>
+npm run build
+
+<span class="pl-c"><span class="pl-c">#</span> Run test suite</span>
+npm <span class="pl-c1">test</span></pre></div></article>
+<footer><a href="https://github.com/ZiadtahaM/ai-core">View on GitHub</a></footer>
+</main></body></html>
