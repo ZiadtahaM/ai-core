@@ -1,9 +1,19 @@
 import { GoogleGenAI } from '@google/genai';
 import { PrismaClient } from '@prisma/client';
 
-const prisma = new PrismaClient();
+// Clients are created lazily on first use so importing this module does not
+// require a generated Prisma client or API keys at load time.
+let prisma: PrismaClient | undefined;
+function getPrisma(): PrismaClient {
+  if (!prisma) prisma = new PrismaClient();
+  return prisma;
+}
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY });
+let ai: GoogleGenAI | undefined;
+function getAi(): GoogleGenAI {
+  if (!ai) ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY });
+  return ai;
+}
 
 /**
  * score-hassan-message.tool.ts
@@ -29,7 +39,7 @@ export async function executeHassanScore(input: {
   // Key: tenant + lead + message timestamp — same message replayed N times = 1 score event
   const idemKey = `${input.tenant_id}:${input.lead_id}:${input.message_ts.getTime()}`;
 
-  const existing = await prisma.webhook_idempotency.findUnique({
+  const existing = await getPrisma().webhook_idempotency.findUnique({
     where: { idem_key: idemKey },
   });
 
@@ -39,7 +49,7 @@ export async function executeHassanScore(input: {
   }
 
   // Mark as PENDING before any side effects
-  await prisma.webhook_idempotency.upsert({
+  await getPrisma().webhook_idempotency.upsert({
     where: { idem_key: idemKey },
     create: { idem_key: idemKey, tenant_id: input.tenant_id, status: 'PENDING' },
     update: { status: 'PENDING' },
@@ -47,7 +57,7 @@ export async function executeHassanScore(input: {
 
   // ─── Guard 2: Cost ceiling ────────────────────────────────────────────────
   // broker_cost_ceilings.limit_egp defaults to 1500 EGP/period (schema default)
-  const ceiling = await prisma.broker_cost_ceilings.findUnique({
+  const ceiling = await getPrisma().broker_cost_ceilings.findUnique({
     where: { broker_id: input.hassan_id },
   });
 
@@ -55,7 +65,7 @@ export async function executeHassanScore(input: {
     console.warn(
       `[Cost] Broker ${input.hassan_id} exceeded ceiling: ${ceiling.current_spend}/${ceiling.limit_egp} EGP`,
     );
-    await prisma.webhook_idempotency.update({
+    await getPrisma().webhook_idempotency.update({
       where: { idem_key: idemKey },
       data: { status: 'FAILED' },
     });
@@ -63,7 +73,7 @@ export async function executeHassanScore(input: {
   }
 
   try {
-    await prisma.$executeRaw`SELECT set_config('app.tenant_id', ${input.tenant_id}, true)`;
+    await getPrisma().$executeRaw`SELECT set_config('app.tenant_id', ${input.tenant_id}, true)`;
 
     const weights = {
       response_time: 0.1,
@@ -100,7 +110,7 @@ export async function executeHassanScore(input: {
 
     if (hasApiKey) {
       try {
-        const response = await ai.models.generateContent({
+        const response = await getAi().models.generateContent({
           model: 'gemini-2.5-flash',
           contents: evaluationPrompt,
           config: {
@@ -169,7 +179,7 @@ export async function executeHassanScore(input: {
     );
 
     // ─── Persist score event ──────────────────────────────────────────────
-    await prisma.hassan_score_events.create({
+    await getPrisma().hassan_score_events.create({
       data: {
         tenant_id: input.tenant_id,
         hassan_id: input.hassan_id,
@@ -181,7 +191,7 @@ export async function executeHassanScore(input: {
     });
 
     // ─── Mark idempotency as SUCCESS ──────────────────────────────────────
-    await prisma.webhook_idempotency.update({
+    await getPrisma().webhook_idempotency.update({
       where: { idem_key: idemKey },
       data: { status: 'SUCCESS', response_body: { total, hassan_id: input.hassan_id } },
     });
@@ -191,13 +201,13 @@ export async function executeHassanScore(input: {
     console.error('[Scoring] Tool Error:', error);
 
     // Mark idempotency as FAILED so the next retry can proceed
-    await prisma.webhook_idempotency
+    await getPrisma().webhook_idempotency
       .update({ where: { idem_key: idemKey }, data: { status: 'FAILED' } })
       .catch(() => {});
 
     try {
-      await prisma.$executeRaw`SELECT set_config('app.tenant_id', ${input.tenant_id}, true)`;
-      await prisma.hassan_score_events.create({
+      await getPrisma().$executeRaw`SELECT set_config('app.tenant_id', ${input.tenant_id}, true)`;
+      await getPrisma().hassan_score_events.create({
         data: {
           tenant_id: input.tenant_id,
           hassan_id: input.hassan_id,
